@@ -541,7 +541,10 @@
                 <button class="chip-btn" data-start-timer="90">⏱️ 90s</button>
                 <button class="chip-btn" data-start-timer="120">⏱️ 2 min</button>
               </div>
-              <button class="btn btn-ghost btn-sm" data-add-set="${ex.id}">+ Serie</button>
+              <div style="display:flex; gap:6px; align-items:center;">
+                ${logEntry.sets.length > 1 ? `<button class="btn btn-danger btn-sm" data-remove-set="${ex.id}" title="Borrar última serie">− Serie</button>` : ''}
+                <button class="btn btn-ghost btn-sm" data-add-set="${ex.id}">+ Serie</button>
+              </div>
             </div>
           </div>
         `;
@@ -671,6 +674,18 @@
         sets.push({ weight: last.weight, reps: '', done: false });
         saveCurrentWorkout();
         renderWorkoutView();
+      });
+    });
+
+    container.querySelectorAll('[data-remove-set]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const exId = btn.dataset.removeSet;
+        const sets = workout.exercises[exId].sets;
+        if (sets.length > 1) {
+          sets.pop();
+          saveCurrentWorkout();
+          renderWorkoutView();
+        }
       });
     });
 
