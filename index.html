@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0f14" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Salud 2027" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Salud 2027 — Entrenador Personal</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-512.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Desktop Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <img src="icon.svg" alt="Salud 2027" class="brand-icon" />
+        <div>
+          <div class="brand-title">Salud 2027</div>
+          <div class="brand-sub" id="sidebarGoalLabel">Volumen Limpio</div>
+        </div>
+      </div>
+
+      <nav class="side-nav" aria-label="Navegación principal">
+        <button class="nav-item active" data-view="today">
+          <span class="nav-ico">🏠</span>
+          <span>Hoy</span>
+        </button>
+        <button class="nav-item" data-view="workout">
+          <span class="nav-ico">🏋️</span>
+          <span>Entreno</span>
+        </button>
+        <button class="nav-item" data-view="nutrition">
+          <span class="nav-ico">🍽️</span>
+          <span>Comidas</span>
+        </button>
+        <button class="nav-item" data-view="progress">
+          <span class="nav-ico">📈</span>
+          <span>Progreso</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button class="btn btn-ghost btn-block" id="btnOpenSettingsDesktop">
+          ⚙️ Perfil y Respaldo
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="main-area">
+      <!-- Top Header -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 class="page-title" id="pageTitle">Resumen de Hoy</h1>
+          <div class="date-controls">
+            <button class="icon-btn" id="btnPrevDay" title="Día anterior" aria-label="Día anterior">‹</button>
+            <input type="date" id="activeDateInput" class="date-input" aria-label="Fecha seleccionada" />
+            <button class="icon-btn" id="btnNextDay" title="Día siguiente" aria-label="Día siguiente">›</button>
+            <button class="chip-btn" id="btnGoToday">Hoy</button>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <div class="rest-timer-pill hidden" id="restTimerPill">
+            <span>⏱️</span>
+            <strong id="restTimerDisplay">01:30</strong>
+            <button class="timer-stop" id="btnStopTimer" title="Detener">✕</button>
+          </div>
+          <button class="icon-btn mobile-only" id="btnOpenSettingsMobile" title="Perfil y Respaldo" aria-label="Perfil y Respaldo">⚙️</button>
+        </div>
+      </header>
+
+      <!-- Views Container -->
+      <main class="content">
+        <!-- VIEW 1: TODAY -->
+        <section class="view active" id="view-today"></section>
+
+        <!-- VIEW 2: WORKOUT -->
+        <section class="view" id="view-workout"></section>
+
+        <!-- VIEW 3: NUTRITION -->
+        <section class="view" id="view-nutrition"></section>
+
+        <!-- VIEW 4: PROGRESS -->
+        <section class="view" id="view-progress"></section>
+      </main>
+    </div>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="bottom-nav" aria-label="Navegación móvil">
+      <button class="nav-item active" data-view="today">
+        <span class="nav-ico">🏠</span>
+        <span>Hoy</span>
+      </button>
+      <button class="nav-item" data-view="workout">
+        <span class="nav-ico">🏋️</span>
+        <span>Entreno</span>
+      </button>
+      <button class="nav-item" data-view="nutrition">
+        <span class="nav-ico">🍽️</span>
+        <span>Comidas</span>
+      </button>
+      <button class="nav-item" data-view="progress">
+        <span class="nav-ico">📈</span>
+        <span>Progreso</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Generic Modal -->
+  <div class="modal-backdrop hidden" id="modalBackdrop">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-header">
+        <h2 id="modalTitle">Ajustes</h2>
+        <button class="icon-btn" id="btnCloseModal" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast hidden" id="toast"></div>
+
+  <script defer src="data.js"></script>
+  <script defer src="storage.js"></script>
+  <script defer src="charts.js"></script>
+  <script defer src="app.js"></script>
+</body>
+</html>
