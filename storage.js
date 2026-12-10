@@ -200,6 +200,30 @@ window.SALUD_STORAGE = (function () {
     });
   }
 
+  // Lista de compra semanal
+  function getGroceryList() {
+    const saved = loadJSON('groceryList', null);
+    if (saved === null) {
+      const initial = window.SALUD_DATA.DEFAULT_GROCERY_LIST.map((i) => ({ ...i }));
+      saveJSON('groceryList', initial);
+      return initial;
+    }
+    return saved;
+  }
+  function saveGroceryList(list) {
+    saveJSON('groceryList', list);
+  }
+  function resetGroceryChecks() {
+    const list = getGroceryList().map((i) => ({ ...i, done: false }));
+    saveGroceryList(list);
+    return list;
+  }
+  function restoreDefaultGroceryList() {
+    const fresh = window.SALUD_DATA.DEFAULT_GROCERY_LIST.map((i) => ({ ...i }));
+    saveGroceryList(fresh);
+    return fresh;
+  }
+
   // Respaldo completo JSON (incluye fotos)
   async function exportAllData() {
     const photos = await getPhotos();
@@ -211,6 +235,7 @@ window.SALUD_STORAGE = (function () {
       workouts: getWorkouts(),
       nutrition: getNutritionAll(),
       bodyLogs: getBodyLogs(),
+      groceryList: getGroceryList(),
       photos
     };
   }
@@ -223,6 +248,7 @@ window.SALUD_STORAGE = (function () {
     if (payload.workouts) saveJSON('workouts', payload.workouts);
     if (payload.nutrition) saveJSON('nutrition', payload.nutrition);
     if (payload.bodyLogs) saveJSON('bodyLogs', payload.bodyLogs);
+    if (Array.isArray(payload.groceryList)) saveJSON('groceryList', payload.groceryList);
     if (Array.isArray(payload.photos)) {
       for (const photo of payload.photos) {
         await addPhoto(photo);
@@ -244,6 +270,10 @@ window.SALUD_STORAGE = (function () {
     getBodyLogs,
     upsertBodyLog,
     deleteBodyLog,
+    getGroceryList,
+    saveGroceryList,
+    resetGroceryChecks,
+    restoreDefaultGroceryList,
     addPhoto,
     getPhotos,
     deletePhoto,

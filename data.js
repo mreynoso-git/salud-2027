@@ -298,12 +298,50 @@ window.SALUD_DATA = (function () {
     }
   ];
 
+  const GROCERY_CATEGORIES = [
+    { id: 'proteinas', label: '🥩 Proteínas' },
+    { id: 'carbos', label: '🍚 Carbohidratos' },
+    { id: 'frutas_veg', label: '🥦 Frutas y Vegetales' },
+    { id: 'grasas', label: '🥑 Grasas Saludables' },
+    { id: 'extras', label: '💊 Suplementos y Extras' }
+  ];
+
+  const DEFAULT_GROCERY_LIST = [
+    { id: 'g-1', cat: 'proteinas', name: 'Huevos', qty: '2–3 docenas (24–30 u.)', done: false },
+    { id: 'g-2', cat: 'proteinas', name: 'Pechuga de pollo', qty: '3–3.5 lb', done: false },
+    { id: 'g-3', cat: 'proteinas', name: 'Carne magra de res (molida 90/10 o bistec)', qty: '2 lb', done: false },
+    { id: 'g-4', cat: 'proteinas', name: 'Salmón o pescado blanco', qty: '1.5–2 lb (3–4 filetes)', done: false },
+    { id: 'g-5', cat: 'proteinas', name: 'Pechuga de pavo en lonjas', qty: '1 paquete (12–16 oz)', done: false },
+    { id: 'g-6', cat: 'proteinas', name: 'Atún en agua', qty: '2–3 latas', done: false },
+    { id: 'g-7', cat: 'proteinas', name: 'Yogur griego alto en proteína (sin azúcar)', qty: '2 envases (32 oz c/u)', done: false },
+
+    { id: 'g-8', cat: 'carbos', name: 'Avena en hojuelas', qty: '1 envase grande (42 oz)', done: false },
+    { id: 'g-9', cat: 'carbos', name: 'Arroz (blanco o integral)', qty: '1 bolsa (3–5 lb)', done: false },
+    { id: 'g-10', cat: 'carbos', name: 'Papas, batata o yuca', qty: '3–4 lb combinadas', done: false },
+    { id: 'g-11', cat: 'carbos', name: 'Pasta + salsa de tomate', qty: '1 lb + 1 frasco', done: false },
+    { id: 'g-12', cat: 'carbos', name: 'Pan integral o tortillas grandes', qty: '1 paquete', done: false },
+    { id: 'g-13', cat: 'carbos', name: 'Granola (para la merienda)', qty: '1 bolsa (12–16 oz)', done: false },
+
+    { id: 'g-14', cat: 'frutas_veg', name: 'Guineos / bananas', qty: '10–12 unidades', done: false },
+    { id: 'g-15', cat: 'frutas_veg', name: 'Frutas variadas (manzana, fresas, mango)', qty: '5–7 porciones', done: false },
+    { id: 'g-16', cat: 'frutas_veg', name: 'Vegetales (brócoli, espárragos, ensalada, tomate)', qty: '2–3 bolsas/bandejas', done: false },
+
+    { id: 'g-17', cat: 'grasas', name: 'Aguacates', qty: '3–4 unidades', done: false },
+    { id: 'g-18', cat: 'grasas', name: 'Mantequilla de maní natural', qty: '1 frasco', done: false },
+    { id: 'g-19', cat: 'grasas', name: 'Aceite de oliva extra virgen', qty: '1 botella (si falta)', done: false },
+
+    { id: 'g-20', cat: 'extras', name: 'Creatina monohidratada (5 g/día)', qty: 'Revisar reserva', done: false },
+    { id: 'g-21', cat: 'extras', name: 'Condimentos (ajo, pimienta, limón, miel opcional)', qty: 'Al gusto', done: false }
+  ];
+
   return {
     GOAL_META,
     DEFAULT_PROFILE,
     WEEKLY_ROUTINE,
     SHOULDER_WARMUP_ITEMS,
     MEAL_SLOTS,
+    GROCERY_CATEGORIES,
+    DEFAULT_GROCERY_LIST,
     calculateTargets
   };
 })();

@@ -7,6 +7,7 @@
   // Estado de la interfaz
   const state = {
     view: 'today',
+    nutritionTab: 'plan',
     activeDate: getTodayStr(),
     selectedExerciseChartId: 'press-inclinado-manc',
     timerRemaining: 0,
@@ -752,6 +753,23 @@
   // =========================================================================
   function renderNutritionView() {
     const container = document.getElementById('view-nutrition');
+
+    const subTabsHtml = `
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn ${state.nutritionTab === 'plan' ? 'btn-primary' : 'btn-secondary'}" id="btnSubTabPlan">
+          🍽️ Plan Diario
+        </button>
+        <button class="btn ${state.nutritionTab === 'grocery' ? 'btn-primary' : 'btn-secondary'}" id="btnSubTabGrocery">
+          🛒 Lista de Compra
+        </button>
+      </div>
+    `;
+
+    if (state.nutritionTab === 'grocery') {
+      renderGrocerySubView(container, subTabsHtml);
+      return;
+    }
+
     const profile = STORE.getProfile();
     const targets = DATA.calculateTargets(profile);
     const nut = computeNutritionTotals(state.activeDate);
@@ -797,6 +815,7 @@
 
     container.innerHTML = `
       <div class="stack">
+        ${subTabsHtml}
         <!-- Resumen de Meta Calórica -->
         <div class="card">
           <div class="card-header">
@@ -861,6 +880,15 @@
     `;
 
     // Listeners Vista Comidas
+    document.getElementById('btnSubTabPlan').addEventListener('click', () => {
+      state.nutritionTab = 'plan';
+      renderNutritionView();
+    });
+    document.getElementById('btnSubTabGrocery').addEventListener('click', () => {
+      state.nutritionTab = 'grocery';
+      renderNutritionView();
+    });
+
     container.querySelectorAll('[data-toggle-meal]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const slotId = btn.dataset.toggleMeal;
@@ -959,6 +987,131 @@
       log.water = Math.max(0, (log.water || 0) - 1);
       STORE.saveNutritionByDate(state.activeDate, log);
       renderNutritionView();
+    });
+  }
+
+  function renderGrocerySubView(container, subTabsHtml) {
+    const list = STORE.getGroceryList();
+    const total = list.length;
+    const doneCount = list.filter((i) => i.done).length;
+    const pct = total ? Math.round((doneCount / total) * 100) : 0;
+
+    const categoriesHtml = DATA.GROCERY_CATEGORIES.map((cat) => {
+      const items = list.filter((i) => i.cat === cat.id);
+      if (items.length === 0) return '';
+      const rows = items.map((item) => `
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 0; border-bottom:1px solid var(--border);">
+          <div style="display:flex; align-items:center; gap:10px; flex:1; cursor:pointer;" data-toggle-grocery="${item.id}">
+            <button class="set-check ${item.done ? 'done' : ''}" type="button" style="flex-shrink:0;">✓</button>
+            <div style="${item.done ? 'text-decoration:line-through; opacity:0.55;' : ''}">
+              <div style="font-weight:700; font-size:0.92rem;">${escapeHtml(item.name)}</div>
+              ${item.qty ? `<div style="font-size:0.8rem; color:var(--text-muted);">${escapeHtml(item.qty)}</div>` : ''}
+            </div>
+          </div>
+          <button class="chip-btn" data-del-grocery="${item.id}" title="Eliminar" style="padding:4px 8px;">✕</button>
+        </div>
+      `).join('');
+
+      return `
+        <div class="card">
+          <div class="card-title" style="margin-bottom:6px;">${cat.label}</div>
+          <div>${rows}</div>
+        </div>
+      `;
+    }).join('');
+
+    container.innerHTML = `
+      <div class="stack">
+        ${subTabsHtml}
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">🛒 Lista de Compra Semanal (Volumen Limpio)</div>
+              <div class="card-sub">${doneCount} de ${total} artículos en el carrito</div>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn btn-primary btn-sm" id="btnAddGrocery">+ Agregar</button>
+              <button class="btn btn-secondary btn-sm" id="btnResetGrocery">🔄 Reiniciar semana</button>
+            </div>
+          </div>
+          <div class="progress-track" style="height:10px;">
+            <div class="progress-fill" style="width:${pct}%"></div>
+          </div>
+        </div>
+
+        <div class="grid-2">${categoriesHtml}</div>
+      </div>
+    `;
+
+    document.getElementById('btnSubTabPlan').addEventListener('click', () => {
+      state.nutritionTab = 'plan';
+      renderNutritionView();
+    });
+    document.getElementById('btnSubTabGrocery').addEventListener('click', () => {
+      state.nutritionTab = 'grocery';
+      renderNutritionView();
+    });
+
+    container.querySelectorAll('[data-toggle-grocery]').forEach((el) => {
+      el.addEventListener('click', () => {
+        const id = el.dataset.toggleGrocery;
+        const next = STORE.getGroceryList().map((i) => (i.id === id ? { ...i, done: !i.done } : i));
+        STORE.saveGroceryList(next);
+        renderNutritionView();
+      });
+    });
+
+    container.querySelectorAll('[data-del-grocery]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.delGrocery;
+        const next = STORE.getGroceryList().filter((i) => i.id !== id);
+        STORE.saveGroceryList(next);
+        showToast('Artículo eliminado');
+        renderNutritionView();
+      });
+    });
+
+    document.getElementById('btnResetGrocery').addEventListener('click', () => {
+      STORE.resetGroceryChecks();
+      showToast('🔄 Lista reiniciada para esta semana');
+      renderNutritionView();
+    });
+
+    document.getElementById('btnAddGrocery').addEventListener('click', () => {
+      openModal('Agregar a la Lista de Compra', `
+        <div class="form-row">
+          <label>Artículo</label>
+          <input type="text" id="gAddName" class="text-input" placeholder="Ej. Queso cottage o almendras" />
+        </div>
+        <div class="form-row">
+          <label>Cantidad (opcional)</label>
+          <input type="text" id="gAddQty" class="text-input" placeholder="Ej. 1 paquete" />
+        </div>
+        <div class="form-row">
+          <label>Categoría</label>
+          <select id="gAddCat" class="select-input">
+            ${DATA.GROCERY_CATEGORIES.map((c) => `<option value="${c.id}">${c.label}</option>`).join('')}
+          </select>
+        </div>
+        <button class="btn btn-primary btn-block" id="btnSaveGroceryItem">Agregar a la lista</button>
+      `);
+      document.getElementById('btnSaveGroceryItem').addEventListener('click', () => {
+        const name = document.getElementById('gAddName').value.trim();
+        if (!name) return showToast('Escribe el nombre del artículo');
+        const next = STORE.getGroceryList();
+        next.push({
+          id: 'g-' + Date.now(),
+          cat: document.getElementById('gAddCat').value,
+          name,
+          qty: document.getElementById('gAddQty').value.trim(),
+          done: false
+        });
+        STORE.saveGroceryList(next);
+        closeModal();
+        showToast('🛒 Artículo agregado');
+        renderNutritionView();
+      });
     });
   }
 
