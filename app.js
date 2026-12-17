@@ -4,7 +4,6 @@
   const STORE = window.SALUD_STORAGE;
   const CHARTS = window.SALUD_CHARTS;
 
-  // Estado de la interfaz
   const state = {
     view: 'today',
     nutritionTab: 'plan',
@@ -14,7 +13,6 @@
     timerInterval: null
   };
 
-  // Utilidades de fecha
   function getTodayStr() {
     const now = new Date();
     const y = now.getFullYear();
@@ -45,7 +43,7 @@
 
   function getMondayOfWeek(dateStr) {
     const dt = parseDateLocal(dateStr);
-    const day = dt.getDay(); // 0 dom .. 6 sab
+    const day = dt.getDay();
     const diff = day === 0 ? -6 : 1 - day;
     dt.setDate(dt.getDate() + diff);
     const y = dt.getFullYear();
@@ -62,7 +60,6 @@
       .replace(/"/g, '&quot;');
   }
 
-  // Toast
   let toastTimeout = null;
   function showToast(msg) {
     const el = document.getElementById('toast');
@@ -72,7 +69,6 @@
     toastTimeout = setTimeout(() => el.classList.add('hidden'), 2600);
   }
 
-  // Cronómetro de descanso
   function startRestTimer(seconds) {
     stopRestTimer();
     state.timerRemaining = seconds;
@@ -106,14 +102,12 @@
     document.getElementById('restTimerPill').classList.add('hidden');
   }
 
-  // Obtener o inicializar entrenamiento de una fecha
   function ensureWorkoutState(dateStr) {
     const existing = STORE.getWorkoutByDate(dateStr);
     const dayIndex = parseDateLocal(dateStr).getDay();
     const template = DATA.WEEKLY_ROUTINE[dayIndex];
 
     if (existing) {
-      // Asegurar estructura mínima
       existing.exercises = existing.exercises || {};
       existing.customExercises = existing.customExercises || [];
       return { workout: existing, template };
@@ -141,7 +135,6 @@
     return { workout: fresh, template };
   }
 
-  // Calcular totales de nutrición del día
   function computeNutritionTotals(dateStr) {
     const log = STORE.getNutritionByDate(dateStr);
     let kcal = 0, p = 0, c = 0, f = 0, doneCount = 0;
@@ -165,7 +158,6 @@
       }
     });
 
-    // Whey extra opcional (+120 kcal, +25g proteína)
     if (log.whey) {
       kcal += 120;
       p += 25;
@@ -176,7 +168,6 @@
     return { kcal, p, c, f, doneCount, totalSlots: DATA.MEAL_SLOTS.length, log };
   }
 
-  // Navegación
   const PAGE_TITLES = {
     today: 'Resumen de Hoy',
     workout: 'Rutina y Registro de Pesos',
@@ -210,9 +201,7 @@
     if (state.view === 'progress') renderProgressView();
   }
 
-  // =========================================================================
-  // VISTA 1: HOY (DASHBOARD)
-  // =========================================================================
+  // VISTA 1: HOY
   function renderTodayView() {
     const container = document.getElementById('view-today');
     const profile = STORE.getProfile();
@@ -222,7 +211,6 @@
     const bodyLogs = STORE.getBodyLogs();
     const latestWeight = bodyLogs.length ? bodyLogs[bodyLogs.length - 1].weightLb : profile.weightLb;
 
-    // Calcular sets completados hoy
     let totalSets = 0, doneSets = 0;
     Object.values(workout.exercises || {}).forEach((ex) => {
       (ex.sets || []).forEach((s) => {
@@ -231,7 +219,6 @@
       });
     });
 
-    // Tira semanal (Lun a Dom de la semana de activeDate)
     const mondayStr = getMondayOfWeek(state.activeDate);
     const allWorkouts = STORE.getWorkouts();
     let weekStripHtml = '';
@@ -261,7 +248,6 @@
 
     container.innerHTML = `
       <div class="stack">
-        <!-- Tira semanal -->
         <div class="card">
           <div class="card-header">
             <div>
@@ -274,7 +260,6 @@
         </div>
 
         <div class="grid-2">
-          <!-- Tarjeta de Entrenamiento de Hoy -->
           <div class="card">
             <div class="card-header">
               <div>
@@ -318,7 +303,6 @@
             </button>
           </div>
 
-          <!-- Tarjeta de Alimentación de Hoy -->
           <div class="card">
             <div class="card-header">
               <div>
@@ -358,7 +342,6 @@
           </div>
         </div>
 
-        <!-- Hábitos rápidos del día -->
         <div class="card">
           <div class="card-header">
             <div>
@@ -402,7 +385,6 @@
       </div>
     `;
 
-    // Listeners Vista Hoy
     container.querySelectorAll('[data-pick-date]').forEach((el) => {
       el.addEventListener('click', () => {
         state.activeDate = el.dataset.pickDate;
@@ -444,14 +426,11 @@
     });
   }
 
-  // =========================================================================
-  // VISTA 2: ENTRENO (RUTINA SEMANAL + REGISTRO DE PESOS + GRÁFICA)
-  // =========================================================================
+  // VISTA 2: ENTRENO
   function renderWorkoutView() {
     const container = document.getElementById('view-workout');
     const { workout, template } = ensureWorkoutState(state.activeDate);
 
-    // Selector semanal
     const mondayStr = getMondayOfWeek(state.activeDate);
     let weekButtons = '';
     for (let i = 0; i < 7; i++) {
@@ -465,7 +444,6 @@
       `;
     }
 
-    // Lista combinada de ejercicios (base + personalizados del día)
     const allExercises = [
       ...template.exercises,
       ...(workout.customExercises || [])
@@ -552,7 +530,6 @@
       }).join('');
     }
 
-    // Todos los ejercicios disponibles para la gráfica de progreso
     const chartExerciseOptions = [];
     const seenIds = new Set();
     Object.values(DATA.WEEKLY_ROUTINE).forEach((day) => {
@@ -566,7 +543,6 @@
 
     container.innerHTML = `
       <div class="stack">
-        <!-- Selector semanal -->
         <div class="card">
           <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">${weekButtons}</div>
           <div class="card-header" style="margin-bottom:0;">
@@ -580,7 +556,6 @@
           </div>
         </div>
 
-        <!-- Calentamiento hombro derecho -->
         ${template.shoulderWarmup ? `
           <div class="alert-banner" style="justify-content:space-between; align-items:center; flex-wrap:wrap;">
             <div>
@@ -595,15 +570,12 @@
           </div>
         ` : ''}
 
-        <!-- Lista de ejercicios -->
         <div class="stack">${exercisesHtml}</div>
 
-        <!-- Botón añadir ejercicio extra -->
         <div>
           <button class="btn btn-secondary" id="btnAddCustomExercise">+ Agregar ejercicio extra hoy</button>
         </div>
 
-        <!-- Gráfica de progreso de fuerza -->
         <div class="card">
           <div class="card-header">
             <div>
@@ -621,7 +593,6 @@
       </div>
     `;
 
-    // Renderizar gráfica del ejercicio seleccionado
     const history = STORE.getExerciseHistory(state.selectedExerciseChartId);
     CHARTS.renderLineChart(
       document.getElementById('exerciseProgressChart'),
@@ -629,7 +600,6 @@
       { color: '#38bdf8', unit: 'lb', emptyText: 'Registra peso y repeticiones en este ejercicio para ver tu curva de fuerza.' }
     );
 
-    // Listeners Vista Entreno
     container.querySelectorAll('[data-wdate]').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.activeDate = btn.dataset.wdate;
@@ -748,9 +718,7 @@
     });
   }
 
-  // =========================================================================
-  // VISTA 3: COMIDAS (PLAN DE VOLUMEN + DIARIO)
-  // =========================================================================
+  // VISTA 3: COMIDAS + LISTA DE COMPRA
   function renderNutritionView() {
     const container = document.getElementById('view-nutrition');
 
@@ -816,7 +784,6 @@
     container.innerHTML = `
       <div class="stack">
         ${subTabsHtml}
-        <!-- Resumen de Meta Calórica -->
         <div class="card">
           <div class="card-header">
             <div>
@@ -849,10 +816,8 @@
           </div>
         </div>
 
-        <!-- 3 comidas + 1 merienda -->
         <div class="grid-2">${mealsHtml}</div>
 
-        <!-- Suplementos -->
         <div class="card">
           <div class="card-header">
             <div>
@@ -879,7 +844,6 @@
       </div>
     `;
 
-    // Listeners Vista Comidas
     document.getElementById('btnSubTabPlan').addEventListener('click', () => {
       state.nutritionTab = 'plan';
       renderNutritionView();
@@ -1115,9 +1079,7 @@
     });
   }
 
-  // =========================================================================
   // VISTA 4: PROGRESO CORPORAL Y GALERÍA DE FOTOS
-  // =========================================================================
   async function renderProgressView() {
     const container = document.getElementById('view-progress');
     const bodyLogs = STORE.getBodyLogs();
@@ -1150,7 +1112,6 @@
 
     container.innerHTML = `
       <div class="stack">
-        <!-- Resumen rápido -->
         <div class="grid-3">
           <div class="stat-box">
             <div class="stat-label">Peso Actual</div>
@@ -1172,7 +1133,6 @@
         </div>
 
         <div class="grid-2">
-          <!-- Registrar peso y medidas -->
           <div class="card">
             <div class="card-header">
               <div>
@@ -1205,7 +1165,6 @@
             <button class="btn btn-primary btn-block" id="btnSaveBodyLog">Guardar registro</button>
           </div>
 
-          <!-- Gráfica de peso -->
           <div class="card">
             <div class="card-header">
               <div>
@@ -1225,7 +1184,6 @@
           </div>
         </div>
 
-        <!-- Fotos de progreso -->
         <div class="card">
           <div class="card-header">
             <div>
@@ -1242,14 +1200,12 @@
       </div>
     `;
 
-    // Renderizar gráfica de peso
     CHARTS.renderLineChart(
       document.getElementById('bodyWeightChart'),
       bodyLogs.map((l) => ({ label: formatDateShort(l.date), value: l.weightLb })),
       { color: '#10b981', unit: 'lb', emptyText: 'Registra tu peso para comenzar la gráfica.' }
     );
 
-    // Listeners Vista Progreso
     document.getElementById('btnSaveBodyLog').addEventListener('click', () => {
       const w = Number(document.getElementById('inpBodyWeight').value);
       if (!w || w < 60) return showToast('Ingresa un peso válido en libras');
@@ -1369,8 +1325,8 @@
         `);
         const selA = document.getElementById('cmpBefore');
         const selB = document.getElementById('cmpAfter');
-        selA.value = photos[photos.length - 1].id; // Más antigua
-        selB.value = photos[0].id; // Más reciente
+        selA.value = photos[photos.length - 1].id;
+        selB.value = photos[0].id;
         const updateCmp = () => {
           const pA = photos.find((p) => p.id === selA.value);
           const pB = photos.find((p) => p.id === selB.value);
@@ -1384,9 +1340,7 @@
     }
   }
 
-  // =========================================================================
   // MODAL DE PERFIL, META Y RESPALDO JSON
-  // =========================================================================
   function openSettingsModal() {
     const p = STORE.getProfile();
     openModal('Perfil, Meta 2027 y Respaldo', `
@@ -1464,7 +1418,113 @@
     });
   }
 
-  // Modal helpers
+  function openCloudModal() {
+    const C = window.SALUD_CLOUD;
+    const st = C ? C.getState() : { status: 'unavailable', user: null };
+
+    if (st.user) {
+      const syncedLabel = st.lastSyncedAt
+        ? new Date(st.lastSyncedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+        : 'Ahora';
+      openModal('☁️ Sincronización en la Nube', `
+        <div class="stat-box" style="margin-bottom:14px;">
+          <div class="stat-label">Cuenta conectada</div>
+          <div style="font-weight:800; font-size:1rem; margin-top:4px;">${escapeHtml(st.user.email)}</div>
+          <div style="font-size:0.82rem; color:var(--primary-bright); margin-top:4px;">
+            ${st.status === 'syncing' ? '🔄 Sincronizando...' : st.status === 'error' ? '⚠️ ' + escapeHtml(st.lastError) : '✅ Conectado a Firebase Firestore · Última sync: ' + syncedLabel}
+          </div>
+        </div>
+        <p class="card-sub" style="margin-bottom:14px;">
+          Todos tus entrenos, pesos, comidas, lista de compra y fotos se guardan y sincronizan automáticamente entre tu celular y tu PC.
+        </p>
+        <div class="grid-2">
+          <button class="btn btn-primary" id="btnCloudSyncNow">🔄 Sincronizar ahora</button>
+          <button class="btn btn-danger" id="btnCloudSignOut">Cerrar sesión</button>
+        </div>
+      `);
+
+      document.getElementById('btnCloudSyncNow').addEventListener('click', async () => {
+        try {
+          await C.syncNow();
+          showToast('✅ Datos sincronizados con la nube');
+          openCloudModal();
+        } catch (err) {
+          showToast('❌ Error al sincronizar');
+        }
+      });
+
+      document.getElementById('btnCloudSignOut').addEventListener('click', async () => {
+        await C.signOut();
+        closeModal();
+        showToast('Sesión cerrada (tus datos locales siguen en este dispositivo)');
+      });
+      return;
+    }
+
+    openModal('☁️ Conectar Sincronización en la Nube', `
+      <p class="card-sub" style="margin-bottom:14px;">
+        Crea una cuenta o inicia sesión con el mismo correo en tu celular y tu PC para sincronizar tus entrenos, comidas, pesos y fotos en tiempo real con Firebase.
+      </p>
+      <div class="form-row">
+        <label>Correo electrónico</label>
+        <input type="email" id="cloudEmail" class="text-input" placeholder="tu@correo.com" autocomplete="email" />
+      </div>
+      <div class="form-row">
+        <label>Contraseña (mínimo 6 caracteres)</label>
+        <input type="password" id="cloudPass" class="text-input" placeholder="••••••••" autocomplete="current-password" />
+      </div>
+      <div id="cloudAuthErr" style="color:#fda4af; font-size:0.84rem; margin-bottom:10px;"></div>
+      <div class="grid-2">
+        <button class="btn btn-primary" id="btnCloudSignIn">Iniciar sesión</button>
+        <button class="btn btn-secondary" id="btnCloudSignUp">Crear cuenta nueva</button>
+      </div>
+    `);
+
+    const handleAuth = async (mode) => {
+      const email = document.getElementById('cloudEmail').value.trim();
+      const pass = document.getElementById('cloudPass').value;
+      const errEl = document.getElementById('cloudAuthErr');
+      errEl.textContent = '';
+      if (!email || !pass) {
+        errEl.textContent = 'Ingresa tu correo y contraseña.';
+        return;
+      }
+      try {
+        if (mode === 'signup') {
+          await C.signUp(email, pass);
+          showToast('✅ Cuenta creada y datos subidos a la nube');
+        } else {
+          await C.signIn(email, pass);
+          showToast('✅ Sesión iniciada y sincronizada');
+        }
+        closeModal();
+      } catch (err) {
+        errEl.textContent = C.friendlyAuthError(err);
+      }
+    };
+
+    document.getElementById('btnCloudSignIn').addEventListener('click', () => handleAuth('signin'));
+    document.getElementById('btnCloudSignUp').addEventListener('click', () => handleAuth('signup'));
+  }
+
+  function updateCloudPill(st) {
+    const btn = document.getElementById('btnCloudStatus');
+    if (!btn) return;
+    if (st.status === 'synced') {
+      btn.textContent = '☁️ Sincronizado';
+      btn.classList.add('active');
+    } else if (st.status === 'syncing') {
+      btn.textContent = '🔄 Guardando...';
+      btn.classList.add('active');
+    } else if (st.status === 'error') {
+      btn.textContent = '⚠️ Error nube';
+      btn.classList.remove('active');
+    } else {
+      btn.textContent = '☁️ Conectar';
+      btn.classList.remove('active');
+    }
+  }
+
   function openModal(title, bodyHtml) {
     document.getElementById('modalTitle').textContent = title;
     document.getElementById('modalBody').innerHTML = bodyHtml;
@@ -1474,14 +1534,11 @@
     document.getElementById('modalBackdrop').classList.add('hidden');
   }
 
-  // Inicialización global
   function init() {
-    // Navegación
     document.querySelectorAll('.nav-item').forEach((btn) => {
       btn.addEventListener('click', () => switchView(btn.dataset.view));
     });
 
-    // Fecha
     document.getElementById('btnPrevDay').addEventListener('click', () => {
       state.activeDate = shiftDate(state.activeDate, -1);
       renderActiveView();
@@ -1501,16 +1558,21 @@
       }
     });
 
-    // Ajustes y Modal
     document.getElementById('btnOpenSettingsDesktop').addEventListener('click', openSettingsModal);
     document.getElementById('btnOpenSettingsMobile').addEventListener('click', openSettingsModal);
+    const cloudBtn = document.getElementById('btnCloudStatus');
+    if (cloudBtn) cloudBtn.addEventListener('click', openCloudModal);
     document.getElementById('btnCloseModal').addEventListener('click', closeModal);
     document.getElementById('modalBackdrop').addEventListener('click', (e) => {
       if (e.target.id === 'modalBackdrop') closeModal();
     });
     document.getElementById('btnStopTimer').addEventListener('click', stopRestTimer);
 
-    // Registrar Service Worker para modo PWA cuando se sirve por HTTP/HTTPS
+    window.SALUD_REFRESH_UI = renderActiveView;
+    if (window.SALUD_CLOUD && typeof window.SALUD_CLOUD.onStatusChange === 'function') {
+      window.SALUD_CLOUD.onStatusChange(updateCloudPill);
+    }
+
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }

@@ -65,6 +65,7 @@
           </div>
         </div>
         <div class="topbar-right">
+          <button class="chip-btn" id="btnCloudStatus" title="Sincronización en la nube">☁️ Conectar</button>
           <div class="rest-timer-pill hidden" id="restTimerPill">
             <span>⏱️</span>
             <strong id="restTimerDisplay">01:30</strong>
@@ -76,16 +77,9 @@
 
       <!-- Views Container -->
       <main class="content">
-        <!-- VIEW 1: TODAY -->
         <section class="view active" id="view-today"></section>
-
-        <!-- VIEW 2: WORKOUT -->
         <section class="view" id="view-workout"></section>
-
-        <!-- VIEW 3: NUTRITION -->
         <section class="view" id="view-nutrition"></section>
-
-        <!-- VIEW 4: PROGRESS -->
         <section class="view" id="view-progress"></section>
       </main>
     </div>
@@ -125,8 +119,14 @@
   <!-- Toast Notification -->
   <div class="toast hidden" id="toast"></div>
 
+  <!-- Firebase SDK (CDN oficial) -->
+  <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+
   <script defer src="data.js"></script>
   <script defer src="storage.js"></script>
+  <script defer src="cloud.js"></script>
   <script defer src="charts.js"></script>
   <script defer src="app.js"></script>
 </body>

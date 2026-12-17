@@ -21,15 +21,20 @@ window.SALUD_STORAGE = (function () {
     }
   }
 
-  // Perfil
+  function notifyCloud() {
+    if (window.SALUD_CLOUD && typeof window.SALUD_CLOUD.schedulePush === 'function') {
+      window.SALUD_CLOUD.schedulePush();
+    }
+  }
+
   function getProfile() {
     return Object.assign({}, window.SALUD_DATA.DEFAULT_PROFILE, loadJSON('profile', {}));
   }
   function saveProfile(profile) {
     saveJSON('profile', profile);
+    notifyCloud();
   }
 
-  // Entrenamientos: mapa { "YYYY-MM-DD": { dayIndex, title, completed, warmupDone, exercises: { [exId]: { name, sets: [{weight, reps, done}] } }, customExercises: [...] } }
   function getWorkouts() {
     return loadJSON('workouts', {});
   }
@@ -40,9 +45,9 @@ window.SALUD_STORAGE = (function () {
     const all = getWorkouts();
     all[dateStr] = workoutObj;
     saveJSON('workouts', all);
+    notifyCloud();
   }
 
-  // Obtener último registro previo de un ejercicio para sobrecarga progresiva
   function getLastExerciseLog(exerciseId, beforeDateStr) {
     const all = getWorkouts();
     const dates = Object.keys(all).filter((d) => d < beforeDateStr).sort().reverse();
@@ -61,7 +66,6 @@ window.SALUD_STORAGE = (function () {
     return null;
   }
 
-  // Historial completo de un ejercicio para gráfica
   function getExerciseHistory(exerciseId) {
     const all = getWorkouts();
     const dates = Object.keys(all).sort();
@@ -80,7 +84,6 @@ window.SALUD_STORAGE = (function () {
     return history;
   }
 
-  // Comidas diarias: mapa { "YYYY-MM-DD": { slots: { desayuno: { optionId, done, custom: null|{name,kcal,p,c,f} } }, creatine: bool, whey: bool, water: number } }
   function getNutritionAll() {
     return loadJSON('nutrition', {});
   }
@@ -97,13 +100,12 @@ window.SALUD_STORAGE = (function () {
     const all = getNutritionAll();
     all[dateStr] = data;
     saveJSON('nutrition', all);
+    notifyCloud();
   }
 
-  // Peso corporal y medidas: lista ordenada por fecha [{ date, weightLb, waistIn, chestIn, armIn, note }]
   function getBodyLogs() {
     const logs = loadJSON('bodyLogs', null);
     if (logs === null) {
-      // Sembrar peso inicial del usuario para que la gráfica arranque en 180 lb
       const today = new Date().toISOString().slice(0, 10);
       const initial = [{ date: today, weightLb: 180, waistIn: '', chestIn: '', armIn: '', note: 'Peso inicial Salud 2027' }];
       saveJSON('bodyLogs', initial);
@@ -116,20 +118,44 @@ window.SALUD_STORAGE = (function () {
     logs.push(entry);
     logs.sort((a, b) => a.date.localeCompare(b.date));
     saveJSON('bodyLogs', logs);
-    // Actualizar peso en perfil con el más reciente
     const latest = logs[logs.length - 1];
     if (latest && latest.weightLb) {
       const prof = getProfile();
       prof.weightLb = Number(latest.weightLb);
-      saveProfile(prof);
+      saveJSON('profile', prof);
     }
+    notifyCloud();
   }
   function deleteBodyLog(dateStr) {
     const logs = getBodyLogs().filter((l) => l.date !== dateStr);
     saveJSON('bodyLogs', logs);
+    notifyCloud();
   }
 
-  // IndexedDB para fotos de progreso
+  function getGroceryList() {
+    const saved = loadJSON('groceryList', null);
+    if (saved === null) {
+      const initial = window.SALUD_DATA.DEFAULT_GROCERY_LIST.map((i) => ({ ...i }));
+      saveJSON('groceryList', initial);
+      return initial;
+    }
+    return saved;
+  }
+  function saveGroceryList(list) {
+    saveJSON('groceryList', list);
+    notifyCloud();
+  }
+  function resetGroceryChecks() {
+    const list = getGroceryList().map((i) => ({ ...i, done: false }));
+    saveGroceryList(list);
+    return list;
+  }
+  function restoreDefaultGroceryList() {
+    const fresh = window.SALUD_DATA.DEFAULT_GROCERY_LIST.map((i) => ({ ...i }));
+    saveGroceryList(fresh);
+    return fresh;
+  }
+
   function openPhotosDB() {
     return new Promise((resolve, reject) => {
       const req = indexedDB.open(DB_NAME, 1);
@@ -144,7 +170,7 @@ window.SALUD_STORAGE = (function () {
     });
   }
 
-  async function addPhoto(photoObj) {
+  async function addPhotoLocalOnly(photoObj) {
     const db = await openPhotosDB();
     return new Promise((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, 'readwrite');
@@ -152,6 +178,15 @@ window.SALUD_STORAGE = (function () {
       tx.oncomplete = () => resolve(photoObj);
       tx.onerror = () => reject(tx.error);
     });
+  }
+
+  async function addPhoto(photoObj) {
+    const withMeta = { ...photoObj, createdAt: photoObj.createdAt || new Date().toISOString() };
+    await addPhotoLocalOnly(withMeta);
+    if (window.SALUD_CLOUD && typeof window.SALUD_CLOUD.pushPhoto === 'function') {
+      await window.SALUD_CLOUD.pushPhoto(withMeta);
+    }
+    return withMeta;
   }
 
   async function getPhotos() {
@@ -169,15 +204,40 @@ window.SALUD_STORAGE = (function () {
 
   async function deletePhoto(id) {
     const db = await openPhotosDB();
-    return new Promise((resolve, reject) => {
+    await new Promise((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, 'readwrite');
       tx.objectStore(STORE_NAME).delete(id);
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
     });
+    if (window.SALUD_CLOUD && typeof window.SALUD_CLOUD.deleteCloudPhoto === 'function') {
+      await window.SALUD_CLOUD.deleteCloudPhoto(id);
+    }
   }
 
-  // Comprimir imagen antes de guardar (ahorra espacio y acelera la carga)
+  async function replaceLocalPhotosFromCloud(remoteList) {
+    const db = await openPhotosDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      const store = tx.objectStore(STORE_NAME);
+      store.clear();
+      (remoteList || []).forEach((ph) => {
+        if (ph && ph.id) store.put(ph);
+      });
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  function applyCloudState(data) {
+    if (!data || typeof data !== 'object') return;
+    if (data.profile) saveJSON('profile', data.profile);
+    if (data.workouts) saveJSON('workouts', data.workouts);
+    if (data.nutrition) saveJSON('nutrition', data.nutrition);
+    if (Array.isArray(data.bodyLogs)) saveJSON('bodyLogs', data.bodyLogs);
+    if (Array.isArray(data.groceryList)) saveJSON('groceryList', data.groceryList);
+  }
+
   function compressImageFile(file, maxWidth = 900, quality = 0.82) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -200,31 +260,6 @@ window.SALUD_STORAGE = (function () {
     });
   }
 
-  // Lista de compra semanal
-  function getGroceryList() {
-    const saved = loadJSON('groceryList', null);
-    if (saved === null) {
-      const initial = window.SALUD_DATA.DEFAULT_GROCERY_LIST.map((i) => ({ ...i }));
-      saveJSON('groceryList', initial);
-      return initial;
-    }
-    return saved;
-  }
-  function saveGroceryList(list) {
-    saveJSON('groceryList', list);
-  }
-  function resetGroceryChecks() {
-    const list = getGroceryList().map((i) => ({ ...i, done: false }));
-    saveGroceryList(list);
-    return list;
-  }
-  function restoreDefaultGroceryList() {
-    const fresh = window.SALUD_DATA.DEFAULT_GROCERY_LIST.map((i) => ({ ...i }));
-    saveGroceryList(fresh);
-    return fresh;
-  }
-
-  // Respaldo completo JSON (incluye fotos)
   async function exportAllData() {
     const photos = await getPhotos();
     return {
@@ -275,8 +310,11 @@ window.SALUD_STORAGE = (function () {
     resetGroceryChecks,
     restoreDefaultGroceryList,
     addPhoto,
+    addPhotoLocalOnly,
     getPhotos,
     deletePhoto,
+    replaceLocalPhotosFromCloud,
+    applyCloudState,
     compressImageFile,
     exportAllData,
     importAllData

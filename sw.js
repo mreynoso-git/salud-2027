@@ -1,4 +1,4 @@
-const CACHE_NAME = 'salud-2027-v3';
+const CACHE_NAME = 'salud-2027-v5';
 const ASSETS = [
   './',
   './index.html',
@@ -6,6 +6,7 @@ const ASSETS = [
   './styles.css',
   './data.js',
   './storage.js',
+  './cloud.js',
   './charts.js',
   './app.js',
   './icon.svg',
