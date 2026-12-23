@@ -55,11 +55,13 @@ window.SALUD_STORAGE = (function () {
       const w = all[d];
       if (w && w.exercises && w.exercises[exerciseId]) {
         const sets = w.exercises[exerciseId].sets || [];
-        const valid = sets.filter((s) => Number(s.weight) > 0 || Number(s.reps) > 0);
-        if (valid.length > 0) {
-          const maxWeight = Math.max(...valid.map((s) => Number(s.weight) || 0));
-          const bestSet = valid.find((s) => Number(s.weight) === maxWeight) || valid[0];
-          return { date: d, maxWeight, bestSet, sets: valid };
+        const weighted = sets.filter((s) => Number(s.weight) > 0);
+        if (weighted.length > 0) {
+          const sumW = weighted.reduce((acc, s) => acc + Number(s.weight), 0);
+          const avgWeight = Math.round((sumW / weighted.length) * 10) / 10;
+          const maxWeight = Math.max(...weighted.map((s) => Number(s.weight)));
+          const bestSet = weighted.find((s) => Number(s.weight) === maxWeight) || weighted[0];
+          return { date: d, avgWeight, maxWeight, bestSet, sets: weighted };
         }
       }
     }
@@ -73,11 +75,13 @@ window.SALUD_STORAGE = (function () {
     for (const d of dates) {
       const w = all[d];
       if (w && w.exercises && w.exercises[exerciseId]) {
-        const sets = (w.exercises[exerciseId].sets || []).filter((s) => Number(s.weight) > 0 && Number(s.reps) > 0);
+        const sets = (w.exercises[exerciseId].sets || []).filter((s) => Number(s.weight) > 0);
         if (sets.length > 0) {
+          const sumW = sets.reduce((acc, s) => acc + Number(s.weight), 0);
+          const avgWeight = Math.round((sumW / sets.length) * 10) / 10;
           const maxWeight = Math.max(...sets.map((s) => Number(s.weight)));
-          const totalVolume = sets.reduce((acc, s) => acc + Number(s.weight) * Number(s.reps), 0);
-          history.push({ date: d, maxWeight, totalVolume, setsCount: sets.length });
+          const totalVolume = sets.reduce((acc, s) => acc + Number(s.weight) * (Number(s.reps) || 0), 0);
+          history.push({ date: d, avgWeight, maxWeight, totalVolume, setsCount: sets.length });
         }
       }
     }

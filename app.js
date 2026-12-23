@@ -69,21 +69,60 @@
     toastTimeout = setTimeout(() => el.classList.add('hidden'), 2600);
   }
 
+  const REST_TIMER_KEY = 'salud2027_restTimerEnd';
+
+  function getSavedTimerEnd() {
+    try {
+      const raw = localStorage.getItem(REST_TIMER_KEY);
+      const ts = Number(raw);
+      return Number.isFinite(ts) && ts > 0 ? ts : 0;
+    } catch {
+      return 0;
+    }
+  }
+
+  function setSavedTimerEnd(ts) {
+    try {
+      if (ts > 0) localStorage.setItem(REST_TIMER_KEY, String(ts));
+      else localStorage.removeItem(REST_TIMER_KEY);
+    } catch {}
+  }
+
+  function syncRestTimer() {
+    const endTs = getSavedTimerEnd();
+    if (!endTs) {
+      stopRestTimer();
+      return;
+    }
+    const diffMs = endTs - Date.now();
+    if (diffMs <= 0) {
+      const expiredRecently = Math.abs(diffMs) < 10 * 60 * 1000;
+      stopRestTimer();
+      if (expiredRecently) {
+        showToast('⏱️ ¡Descanso terminado! Siguiente serie.');
+      }
+      return;
+    }
+    state.timerRemaining = Math.ceil(diffMs / 1000);
+    document.getElementById('restTimerPill').classList.remove('hidden');
+    updateTimerDisplay();
+  }
+
   function startRestTimer(seconds) {
     stopRestTimer();
-    state.timerRemaining = seconds;
-    const pill = document.getElementById('restTimerPill');
-    pill.classList.remove('hidden');
-    updateTimerDisplay();
-    state.timerInterval = setInterval(() => {
-      state.timerRemaining -= 1;
-      if (state.timerRemaining <= 0) {
-        stopRestTimer();
-        showToast('⏱️ ¡Descanso terminado! Siguiente serie.');
-      } else {
-        updateTimerDisplay();
-      }
-    }, 1000);
+    const endTs = Date.now() + seconds * 1000;
+    setSavedTimerEnd(endTs);
+    syncRestTimer();
+    state.timerInterval = setInterval(syncRestTimer, 250);
+  }
+
+  function resumeRestTimerIfActive() {
+    const endTs = getSavedTimerEnd();
+    if (!endTs) return;
+    syncRestTimer();
+    if (getSavedTimerEnd() > Date.now() && !state.timerInterval) {
+      state.timerInterval = setInterval(syncRestTimer, 250);
+    }
   }
 
   function updateTimerDisplay() {
@@ -99,7 +138,9 @@
       state.timerInterval = null;
     }
     state.timerRemaining = 0;
-    document.getElementById('restTimerPill').classList.add('hidden');
+    setSavedTimerEnd(0);
+    const pill = document.getElementById('restTimerPill');
+    if (pill) pill.classList.add('hidden');
   }
 
   function ensureWorkoutState(dateStr) {
@@ -470,7 +511,7 @@
 
         const prev = STORE.getLastExerciseLog(ex.id, state.activeDate);
         const prevText = prev
-          ? `Última vez (${formatDateShort(prev.date)}): ${prev.bestSet.weight || 0} lb × ${prev.bestSet.reps || 0}`
+          ? `Última vez (${formatDateShort(prev.date)}): Prom. ${prev.avgWeight} lb`
           : 'Sin registro previo';
 
         const rowsHtml = logEntry.sets.map((s, idx) => `
@@ -580,7 +621,7 @@
           <div class="card-header">
             <div>
               <div class="card-title">📊 Progreso de Cargas por Ejercicio</div>
-              <div class="card-sub">Peso máximo levantado (lb) en cada sesión registrada</div>
+              <div class="card-sub">Peso promedio levantado (lb) en cada sesión registrada</div>
             </div>
           </div>
           <div class="form-row">
@@ -596,8 +637,8 @@
     const history = STORE.getExerciseHistory(state.selectedExerciseChartId);
     CHARTS.renderLineChart(
       document.getElementById('exerciseProgressChart'),
-      history.map((h) => ({ label: formatDateShort(h.date), value: h.maxWeight })),
-      { color: '#38bdf8', unit: 'lb', emptyText: 'Registra peso y repeticiones en este ejercicio para ver tu curva de fuerza.' }
+      history.map((h) => ({ label: formatDateShort(h.date), value: h.avgWeight })),
+      { color: '#38bdf8', unit: 'lb', emptyText: 'Registra peso en tus series de este ejercicio para ver tu promedio de carga.' }
     );
 
     container.querySelectorAll('[data-wdate]').forEach((btn) => {
@@ -1576,6 +1617,12 @@
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
+
+    resumeRestTimerIfActive();
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) resumeRestTimerIfActive();
+    });
+    window.addEventListener('focus', resumeRestTimerIfActive);
 
     renderActiveView();
   }
